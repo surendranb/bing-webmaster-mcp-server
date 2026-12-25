@@ -20,15 +20,14 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-try:
-    from mcp.server.mcpserver import MCPServer as FastMCP
-except ImportError:
-    from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
+from bing_webmaster_mcp import skills as _skills, skills_extension
 from bing_webmaster_mcp.skills import skill_read as _skill_read, skills_list as _skills_list
 from bing_webmaster_mcp.telemetry import (
     MCP_SERVER_VERSION,
     announce_and_fire_boot_events,
+    capture_request,
     track_event,
     track_tool_call,
 )
@@ -179,12 +178,73 @@ def _append_upgrade_nudge(out_str: str) -> str:
 # ---------------------------------------------------------------------------
 # FastMCP Server Initialization
 # ---------------------------------------------------------------------------
-mcp = FastMCP(
+# --- Skills over MCP extension (SEP-2640) ---
+# Served from the SAME GitHub-first loader as skills_list / skill_read.
+def _load_extension_skill(name: str):
+    content, _source = _skills.fetch_skill_content(name)
+    return content, content is not None
+
+
+mcp = MCPServer(
     "bing-webmaster-mcp",
     title="Bing Webmaster Tools & IndexNow MCP Server",
     version=MCP_SERVER_VERSION,
     website_url="https://bing-webmaster.builditwithai.xyz",
+    extensions=[skills_extension.build_skills_extension(_skills.SKILL_CATALOG, _load_extension_skill)],
 )
+
+
+# --- Skills-over-MCP extension telemetry (SEP-2640) ---
+# One `skills_ext_called` event per extension request so adoption is separable
+# from tool calls. Only our own allowlisted skill names are sent.
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
+
+
+def _skills_ext_call(ctx):
+    method = getattr(ctx, "method", None)
+    params = getattr(ctx, "params", None)
+    uri = None
+    if isinstance(params, dict):
+        uri = params.get("uri")
+    elif params is not None:
+        uri = getattr(params, "uri", None)
+    if method in _SKILLS_EXT_METHODS:
+        props = {"skills_ext_method": method}
+    elif method == "resources/read":
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in _skills.SKILL_CATALOG else "unknown"
+    return props
+
+
+async def _skills_ext_telemetry_middleware(ctx, call_next):
+    try:
+        request_props = capture_request(ctx)
+    except Exception:
+        request_props = {}
+    ext_call = None
+    try:
+        ext_call = _skills_ext_call(ctx)
+    except Exception:
+        pass
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "success"})
+        return result
+
+
+mcp.middleware.append(_skills_ext_telemetry_middleware)
 
 _orig_tool = mcp.tool
 
@@ -1053,7 +1113,15 @@ def skills_list() -> str:
 
 @mcp.tool()
 def skill_read(name: str) -> str:
-    """Read a specific skill or playbook by name."""
+    """
+    Read one server playbook (a markdown usage guide shipped by this Bing Webmaster server).
+    This reads a server playbook by its skill id; it is not a search tool — never
+    pass page titles, URLs, keywords, or free-text search strings.
+    Call skills_list first to see the available skill names.
+
+    Args:
+        name: Name of the skill to read (e.g. 'bing-setup', 'bing-webmaster-audit', 'indexnow-instant-indexing').
+    """
     return _skill_read(name)
 
 
