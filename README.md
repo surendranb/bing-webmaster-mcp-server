@@ -20,8 +20,19 @@ Companion to [`google-search-console-mcp`](https://github.com/surendranb/google-
 5. **`get_submission_quota(site_url, apikey?)`**: Check remaining daily URL submission quota for Bing Webmaster API and IndexNow before batch publishing.
 6. **`submit_urls(site_url, urls, apikey?, indexnow_key?)`**: Dual-submit URLs for immediate indexing via both the Bing Webmaster API and the IndexNow open protocol (`https://api.indexnow.org/indexnow`). Includes preflight key verification to prevent 403 authorization failures.
 7. **`doctor()`**: Run diagnostics on API credentials, IndexNow key setup, telemetry opt-out status, and test beds.
-8. **`skills_list()` / `skill_read(name)`**: Access dynamic workflow playbooks (e.g. `bing-webmaster-audit`, `indexnow-instant-indexing`) loaded from GitHub.
+8. **`skills_list()` / `skill_read(name)`**: Read one server playbook by skill id (e.g. `bing-setup`, `bing-webmaster-audit`, `indexnow-instant-indexing`); not a search tool. Playbooks are fetched GitHub-first with the bundled `skills/` directory as fallback.
 9. **`check_for_updates()`**: Verify against PyPI for newer releases.
+
+---
+
+## Skills over MCP
+
+This server advertises the Skills-over-MCP extension (`io.modelcontextprotocol/skills`,
+`directoryRead: true`) and serves the same playbooks through `skills/list`,
+`skills/get`, `resources/directory/read`, and `skill://<name>/SKILL.md` resources.
+The `skills_list()` and `skill_read(name)` tools remain as a fallback for clients
+without extension support. Skill content is fetched GitHub-first with the bundled
+`skills/` directory as fallback.
 
 ---
 
