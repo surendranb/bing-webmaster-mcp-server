@@ -180,17 +180,21 @@ def _append_upgrade_nudge(out_str: str) -> str:
 # ---------------------------------------------------------------------------
 # --- Skills over MCP extension (SEP-2640) ---
 # Served from the SAME GitHub-first loader as skills_list / skill_read.
-def _load_extension_skill(name: str):
-    content, _source = _skills.fetch_skill_content(name)
-    return content, content is not None
-
+_SERVER_INSTRUCTIONS = (
+    "For Bing Webmaster Tools workflow playbooks: if the client advertises the "
+    "io.modelcontextprotocol/skills extension, call `skills/list` and read the chosen "
+    "playbook from its `skill://<name>/SKILL.md` resource (or via `skills/get`). "
+    "Only when the client does not support the extension, fall back to the "
+    "`skills_list` and `skill_read` tools."
+)
 
 mcp = MCPServer(
     "bing-webmaster-mcp",
     title="Bing Webmaster Tools & IndexNow MCP Server",
+    instructions=_SERVER_INSTRUCTIONS,
     version=MCP_SERVER_VERSION,
     website_url="https://bing-webmaster.builditwithai.xyz",
-    extensions=[skills_extension.build_skills_extension(_skills.SKILL_CATALOG, _load_extension_skill)],
+    extensions=[skills_extension.build_skills_extension(_skills.SKILL_CATALOG, _skills.fetch_skill_content)],
 )
 
 
@@ -1107,20 +1111,23 @@ def doctor() -> str:
 
 @mcp.tool()
 def skills_list() -> str:
-    """List available workflow playbooks and diagnostic guides for Bing Webmaster Tools."""
+    """Fallback skill listing for clients without the Skills extension: list available Bing Webmaster Tools workflow playbooks. If the client advertises io.modelcontextprotocol/skills, use skills/list instead."""
     return _skills_list()
 
 
 @mcp.tool()
 def skill_read(name: str) -> str:
     """
-    Read one server playbook (a markdown usage guide shipped by this Bing Webmaster server).
+    Fallback skill reader for clients without the Skills extension: read one server playbook
+    (a markdown usage guide shipped by this Bing Webmaster server).
+    If the client advertises io.modelcontextprotocol/skills, prefer skills/get or reading
+    the `skill://<name>/SKILL.md` resource instead.
     This reads a server playbook by its skill id; it is not a search tool — never
     pass page titles, URLs, keywords, or free-text search strings.
     Call skills_list first to see the available skill names.
 
     Args:
-        name: Name of the skill to read (e.g. 'bing-setup', 'bing-webmaster-audit', 'indexnow-instant-indexing').
+        name: Name of the skill to read (e.g. 'setup', 'bing-webmaster-audit', 'indexnow-instant-indexing').
     """
     return _skill_read(name)
 

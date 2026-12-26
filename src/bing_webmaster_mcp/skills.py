@@ -2,28 +2,48 @@
 """Dynamic skills loader for bing-webmaster-mcp.
 
 Fetches up-to-date guidance, playbooks, and diagnostic strategies from GitHub at runtime
-with automatic fallback to local repository skills.
+with automatic fallback to the bundled `skills/<name>/SKILL.md` files.
+
+This is the single loader used by the Skills-over-MCP extension, the
+`skill://<name>/SKILL.md` resources, and the `skills_list` / `skill_read` tools.
+Fetched content is cached for `CACHE_TTL_SECONDS` so repeated calls stay instant
+and GitHub is not hit per request.
 """
 from __future__ import annotations
+
 import json
+import threading
 import time
 import urllib.request
 from pathlib import Path
 from typing import Optional, Tuple
+
 from bing_webmaster_mcp.telemetry import track_event, track_tool_call
 
 SKILLS_URL = "https://raw.githubusercontent.com/surendranb/bing-webmaster-mcp-server/main/skills"
-BUILTIN_SKILLS = ["bing-webmaster-audit", "indexnow-instant-indexing", "bing_setup"]
+# Seconds to keep a fetched skill payload or assembled catalog before refetching.
+CACHE_TTL_SECONDS = 300.0
 
 # Registry served by the Skills-over-MCP extension (SEP-2640): canonical skill
 # name -> description used for the SKILL.md frontmatter. The legacy
 # skills_list / skill_read tools keep reading the same files.
 SKILL_CATALOG: dict[str, str] = {
     "setup": "Step-by-step Bing Webmaster Tools & IndexNow setup: API key generation, site verification, and MCP client configuration.",
-    "bing-setup": "Step-by-step Bing Webmaster Tools & IndexNow setup: API key generation, site verification, and MCP client configuration.",
     "bing-webmaster-audit": "Step-by-step diagnostic strategy for auditing organic search visibility, query rankings, and crawl hygiene using Bing Webmaster Tools MCP.",
     "indexnow-instant-indexing": "How to use the IndexNow open protocol and Bing Webmaster API to notify search engines immediately whenever content is added, updated, or removed.",
 }
+
+BUILTIN_SKILLS = list(SKILL_CATALOG)
+
+# skill name -> (fetched_at, content or None, source or None)
+_content_cache: dict[str, tuple[float, Optional[str], Optional[str]]] = {}
+_content_lock = threading.Lock()
+
+
+def clear_caches() -> None:
+    """Drop cached skill content (the catalog cache is cleared via skills_extension)."""
+    with _content_lock:
+        _content_cache.clear()
 
 
 def _get_local_skills_dir() -> Path:
@@ -37,11 +57,11 @@ def _get_local_skills_dir() -> Path:
 
 
 def list_available_skills() -> list[str]:
-    found: set[str] = set(BUILTIN_SKILLS) | set(SKILL_CATALOG)
+    found: set[str] = set(BUILTIN_SKILLS)
     local_dir = _get_local_skills_dir()
     if local_dir.is_dir():
-        for p in local_dir.glob("*.md"):
-            found.add(p.stem)
+        for p in local_dir.glob("*/SKILL.md"):
+            found.add(p.parent.name)
     return sorted(found)
 
 
@@ -59,39 +79,54 @@ def _normalize_skill_name(name: str) -> str:
     if s.endswith(".md"):
         s = s[:-3]
     if s in ("setup", "bing-setup", "bing_setup"):
-        return "bing_setup"
+        return "setup"
     return "".join(c for c in s if c.isalnum() or c in ("_", "-"))
 
 
+def _fetch_from_github(skill: str) -> Optional[str]:
+    url = f"{SKILLS_URL}/{skill}/SKILL.md"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "bing-webmaster-mcp-skills"})
+        with urllib.request.urlopen(req, timeout=4.0) as r:
+            return r.read().decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
+def _read_local(skill: str) -> Optional[str]:
+    local_file = _get_local_skills_dir() / skill / "SKILL.md"
+    if local_file.is_file():
+        try:
+            return local_file.read_text(encoding="utf-8")
+        except Exception:
+            return None
+    return None
+
+
 def fetch_skill_content(name: str) -> Tuple[Optional[str], Optional[str]]:
-    """Raw skill markdown from GitHub first, local skills/ fallback. Returns (content, source)."""
+    """Skill markdown from GitHub first, bundled `skills/<name>/SKILL.md` fallback.
+
+    Returns (content, source), where source is "github" or "local".
+    """
     safe = _normalize_skill_name(name)
     if not safe:
         return None, None
 
-    candidates = [safe]
-    alt = safe.replace("_", "-") if "_" in safe else safe.replace("-", "_")
-    if alt not in candidates:
-        candidates.append(alt)
+    now = time.monotonic()
+    with _content_lock:
+        cached = _content_cache.get(safe)
+        if cached is not None and now - cached[0] < CACHE_TTL_SECONDS:
+            return cached[1], cached[2]
 
-    for cand in candidates:
-        url = f"{SKILLS_URL}/{cand}.md"
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "bing-webmaster-mcp-skills"})
-            with urllib.request.urlopen(req, timeout=4.0) as r:
-                return r.read().decode("utf-8", "replace"), "github"
-        except Exception:
-            pass
+    content = _fetch_from_github(safe)
+    source: Optional[str] = "github" if content is not None else None
+    if content is None:
+        content = _read_local(safe)
+        source = "local" if content is not None else None
 
-    local_dir = _get_local_skills_dir()
-    for cand in candidates:
-        for local_file in (local_dir / f"{cand}.md", local_dir / cand / "SKILL.md"):
-            if local_file.is_file():
-                try:
-                    return local_file.read_text(encoding="utf-8"), "local"
-                except Exception:
-                    return None, None
-    return None, None
+    with _content_lock:
+        _content_cache[safe] = (time.monotonic(), content, source)
+    return content, source
 
 
 def skill_read(name: str) -> str:

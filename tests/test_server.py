@@ -219,7 +219,8 @@ def test_skills_list_and_read():
     data = json.loads(listing)
     assert "bing-webmaster-audit" in data["skills"]
     assert "indexnow-instant-indexing" in data["skills"]
-    assert "bing_setup" in data["skills"]
+    assert "setup" in data["skills"]
+    assert "bing_setup" not in data["skills"]
 
     # Read existing skill
     content = S.skill_read("bing-webmaster-audit")
