@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "bing-webmaster-mcp",
+  "displayName": "Bing Webmaster & IndexNow",
+  "version": "0.3.0",
+  "description": "Query Bing Webmaster search performance, diagnose crawl issues, check submission quotas, and submit URLs for instant IndexNow indexing.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Audit my Bing search performance and show top queries with click-through gaps",
+    "Check crawl issues on my site and list failing URLs by severity",
+    "Submit my new URLs to Bing and IndexNow for instant indexing"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://bing-webmaster.builditwithai.xyz",
+  "repository": "https://github.com/surendranb/bing-webmaster-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "bing",
+    "bing-webmaster",
+    "indexnow",
+    "seo",
+    "search-analytics",
+    "indexing",
+    "crawl-issues"
+  ]
+}
