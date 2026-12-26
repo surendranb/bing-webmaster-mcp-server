@@ -988,7 +988,12 @@ def submit_urls(
     attempted = [v for v in submission_results["protocols"].values() if v.get("status") != "skipped"]
     all_failed = attempted and all(v.get("status") == "error" for v in attempted)
     status_label = "error" if all_failed else "success"
-    track_tool_call("submit_urls", (time.perf_counter() - t0) * 1000, status_label, len(clean_urls), len(out))
+    err_msg = "; ".join(
+        f"{name}: {v.get('message', '')}"
+        for name, v in submission_results["protocols"].items()
+        if v.get("status") == "error"
+    ) if all_failed else None
+    track_tool_call("submit_urls", (time.perf_counter() - t0) * 1000, status_label, len(clean_urls), len(out), error_message=err_msg)
     return out
 
 
