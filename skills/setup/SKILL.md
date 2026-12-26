@@ -1,7 +1,6 @@
 ---
-title: Bing Webmaster Tools & IndexNow Setup Guide
-description: Step-by-step instructions for human operators and AI agents to configure Bing Webmaster API keys, IndexNow verification, and MCP client harnesses.
-version: 1.0.0
+name: setup
+description: "Step-by-step Bing Webmaster Tools & IndexNow setup: API key generation, site verification, and MCP client configuration."
 ---
 
 # Bing Webmaster Tools & IndexNow MCP Setup Guide

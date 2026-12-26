@@ -18,7 +18,7 @@ Companion to [`google-search-console-mcp`](https://github.com/surendranb/google-
 4. **`get_crawl_issues(site_url, apikey?)`**: Inspect crawl errors, HTTP status diagnostics (404s, 500s), and in-link severity encountered by Bingbot.
 5. **`submit_urls(site_url, urls, apikey?, indexnow_key?)`**: Dual-submit URLs for immediate indexing via both the Bing Webmaster API and the IndexNow open protocol (`https://api.indexnow.org/indexnow`).
 6. **`doctor()`**: Run diagnostics on API credentials, IndexNow key setup, telemetry opt-out status, and test beds.
-7. **`skills_list()` / `skill_read(name)`**: Access dynamic workflow playbooks (e.g. `bing-webmaster-audit`, `indexnow-instant-indexing`) loaded from GitHub.
+7. **`skills_list()` / `skill_read(name)`**: Fallback access to dynamic workflow playbooks (e.g. `bing-webmaster-audit`, `indexnow-instant-indexing`) loaded from GitHub; clients with the Skills extension use `skills/list` and `skill://<name>/SKILL.md` instead.
 8. **`check_for_updates()`**: Verify against PyPI for newer releases.
 
 ---
