@@ -50,6 +50,23 @@ uvx bing-webmaster-mcp
 npx bing-webmaster-tools-mcp
 ```
 
+### Antigravity
+
+Install the plugin directly from GitHub:
+
+```bash
+agy plugin install https://github.com/surendranb/bing-webmaster-mcp-server
+```
+
+The plugin manifest lives in `.antigravity-plugin/plugin.json`, launches the server from `mcp_config.json` (`uvx bing-webmaster-mcp==0.3.0`), and bundles the audit and IndexNow playbooks. On first enable, Antigravity prompts for `BING_WEBMASTER_API_KEY` and `INDEXNOW_KEY` and passes them to the server as environment variables.
+
+To validate or install a local checkout instead:
+
+```bash
+agy plugin validate ./bing-webmaster-mcp-server
+agy plugin install ./bing-webmaster-mcp-server
+```
+
 ---
 
 ## Configuration

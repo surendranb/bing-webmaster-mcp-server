@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "bing": {
+      "command": "uvx",
+      "args": [
+        "bing-webmaster-mcp==0.3.0"
+      ],
+      "env": {
+        "BING_WEBMASTER_API_KEY": "${BING_WEBMASTER_API_KEY}",
+        "INDEXNOW_KEY": "${INDEXNOW_KEY}"
+      },
+      "variables": [
+        {
+          "name": "BING_WEBMASTER_API_KEY",
+          "title": "Bing Webmaster Tools API Key",
+          "description": "API key from Bing Webmaster Tools: Settings > API Access > API Key. Tool calls also accept an apikey argument instead.",
+          "link": "https://www.bing.com/webmasters"
+        },
+        {
+          "name": "INDEXNOW_KEY",
+          "title": "IndexNow Key",
+          "description": "Optional 8-128 character IndexNow key for instant multi-engine indexing. Host <key>.txt with the key at your site root.",
+          "link": "https://www.indexnow.org/documentation"
+        }
+      ]
+    }
+  }
+}
