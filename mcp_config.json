@@ -3,7 +3,7 @@
     "bing": {
       "command": "uvx",
       "args": [
-        "bing-webmaster-mcp==0.3.0"
+        "bing-webmaster-mcp==0.3.1"
       ],
       "env": {
         "BING_WEBMASTER_API_KEY": "${BING_WEBMASTER_API_KEY}",
