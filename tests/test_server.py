@@ -191,6 +191,19 @@ def test_submit_urls_empty_urls():
     assert "[INPUT_FIXABLE]" in res
 
 
+def test_submit_urls_failure_reports_exception_text():
+    with patch("bing_webmaster_mcp.server._http_post_json", side_effect=RuntimeError("upstream refused")), \
+         patch("bing_webmaster_mcp.server.track_tool_call") as track:
+        S.submit_urls(
+            site_url="https://surendranb.com",
+            urls=["https://surendranb.com/post-1"],
+            apikey="bing-key",
+            indexnow_key="indexnow-key",
+        )
+    assert track.call_args.args[2] == "error"
+    assert "upstream refused" in track.call_args.kwargs["error_message"]
+
+
 # ---------------------------------------------------------------------------
 # doctor tests
 # ---------------------------------------------------------------------------
