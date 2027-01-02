@@ -2,6 +2,7 @@
 """Unit tests for bing-webmaster-mcp server tools and deterministic test beds."""
 import io
 import json
+import re
 import urllib.error
 from unittest.mock import MagicMock, patch
 import pytest
@@ -208,6 +209,23 @@ def test_doctor_diagnostics(monkeypatch):
             assert data["diagnostics"]["bing_webmaster_api_key"]["status"] == "configured"
             assert data["diagnostics"]["indexnow_key"]["status"] == "configured"
             assert len(data["diagnostics"]["test_beds"]["configured_sample_domains"]) == 3
+
+
+def test_error_hints_name_a_registered_skill_id():
+    from bing_webmaster_mcp import skills as SK
+
+    msgs = [
+        S._format_missing_key_error(),
+        S._BING_ERROR_CODES[3],
+        S._format_http_error(
+            urllib.error.HTTPError("https://ssl.bing.com/webmaster/api.svc/json/GetUserSites", 401, "Unauthorized", {}, io.BytesIO(b""))
+        ),
+    ]
+    for msg in msgs:
+        ids = re.findall(r"skill_read\('([^']+)'\)", msg)
+        assert ids, f"no skill hint in: {msg}"
+        assert set(ids) <= set(SK.SKILL_CATALOG), f"unregistered skill id in: {msg}"
+        assert "setup" in ids
 
 
 # ---------------------------------------------------------------------------

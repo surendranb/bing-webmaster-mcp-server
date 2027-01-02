@@ -330,7 +330,7 @@ def _format_missing_key_error() -> str:
         "2. Click the Settings icon (gear in top right) -> API Access -> API Key.\n"
         "3. Click 'Generate API Key' (or copy your existing key).\n"
         "4. Provide it via the `apikey` parameter in tool calls, or export it in your environment: `export BING_WEBMASTER_API_KEY=\"<your_key>\"`.\n"
-        "Tip: Call skill_read('bing_setup') for step-by-step setup and client configuration."
+        "Tip: Call skill_read('setup') for step-by-step setup and client configuration."
     )
 
 
@@ -341,7 +341,7 @@ _BING_ERROR_CODES: dict[int, str] = {
         "[ENVIRONMENT_FIXABLE: STOP & ASK HUMAN] Bing Webmaster API rejected the API key "
         "(ErrorCode 3 InvalidApiKey). The key is invalid, expired, or lacks permission for this account.\n"
         "Generate or copy a valid key at https://www.bing.com/webmasters (Settings -> API Access -> API Key), "
-        "then pass it as `apikey` or set BING_WEBMASTER_API_KEY. Call skill_read('bing_setup') for setup steps."
+        "then pass it as `apikey` or set BING_WEBMASTER_API_KEY. Call skill_read('setup') for setup steps."
     ),
     4: "[TRANSIENT] Bing Webmaster API per-user throttle reached (ErrorCode 4 ThrottleUser). Wait a minute and retry.",
     5: "[TRANSIENT] Bing Webmaster API per-host throttle reached (ErrorCode 5 ThrottleHost). Wait a minute and retry.",
@@ -413,7 +413,7 @@ def _format_http_error(err: urllib.error.HTTPError, site_url: Optional[str] = No
         return (
             f"[ENVIRONMENT_FIXABLE: STOP & ASK HUMAN] Bing Webmaster API authentication failed (HTTP {code} {reason}).\n"
             "Your API key is invalid or unauthorized. Please verify the key at https://www.bing.com/webmasters "
-            "(Settings -> API Access -> API Key) — or call skill_read('bing_setup') for complete troubleshooting instructions."
+            "(Settings -> API Access -> API Key) — or call skill_read('setup') for complete troubleshooting instructions."
         )
     elif code == 400:
         if site_url and "not found" in body.lower():
