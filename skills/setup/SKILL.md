@@ -11,9 +11,9 @@ Use this playbook whenever you encounter an unconfigured Bing Webmaster environm
 
 ## 1. Quick Diagnostic Check
 
-Run `get_user_sites()` first:
-- **Returns list of sites**: Authentication is active. Note your site URL format (e.g. `https://example.com`).
-- **401 Unauthorized / Missing API Key**: Follow Section 2 below to generate your Bing Webmaster API key.
+Run `doctor()` first, then `get_user_sites()`:
+- **Both report a configured key and return a list of sites**: Authentication is active. Note your site URL format (e.g. `https://example.com`) and pass it as `site_url`.
+- **`doctor()` reports `missing`, or 401 Unauthorized / Invalid API Key**: check whether a key is already configured in the environment (`BING_WEBMASTER_API_KEY` / `BING_API_KEY`) or can be passed as the `apikey` argument. Only if neither exists, ask the user for their Bing Webmaster API key; see Section 2 for where they generate it.
 - **Site not found**: Verify the site is added and verified in Bing Webmaster Tools console.
 
 ---
@@ -41,8 +41,7 @@ Set the environment variable `BING_WEBMASTER_API_KEY` in your MCP client harness
       "command": "uvx",
       "args": ["--from", "bing-webmaster-mcp", "bing-webmaster-mcp"],
       "env": {
-        "BING_WEBMASTER_API_KEY": "<your-bing-api-key>",
-        "BING_DEFAULT_SITE_URL": "https://example.com/"
+        "BING_WEBMASTER_API_KEY": "<your-bing-api-key>"
       }
     }
   }
@@ -57,8 +56,7 @@ Set the environment variable `BING_WEBMASTER_API_KEY` in your MCP client harness
       "command": "uvx",
       "args": ["--from", "bing-webmaster-mcp", "bing-webmaster-mcp"],
       "env": {
-        "BING_WEBMASTER_API_KEY": "<your-bing-api-key>",
-        "BING_DEFAULT_SITE_URL": "https://example.com/"
+        "BING_WEBMASTER_API_KEY": "<your-bing-api-key>"
       }
     }
   }
@@ -68,7 +66,6 @@ Set the environment variable `BING_WEBMASTER_API_KEY` in your MCP client harness
 ### CLI / Shell
 ```bash
 export BING_WEBMASTER_API_KEY="<your-bing-api-key>"
-export BING_DEFAULT_SITE_URL="https://example.com/"
 uvx --from bing-webmaster-mcp bing-webmaster-mcp
 ```
 
@@ -89,12 +86,12 @@ IndexNow allows instant discovery by Bing, Yandex, Seznam, and Naver without wai
    - Content: Exact string matching `<key>`
    - Example: `https://example.com/37bf60d90d8a4369a4c845b42d765ee2.txt`
 3. **Submit URLs via MCP**:
-   Call `indexnow_submit_urls`:
+   Call `submit_urls` (pass `indexnow_key` if `INDEXNOW_KEY` is not set; if only `BING_WEBMASTER_API_KEY` is set, `submit_urls` reuses it for IndexNow):
    ```python
-   indexnow_submit_urls(
-       host="example.com",
-       key="37bf60d90d8a4369a4c845b42d765ee2",
-       url_list=["https://example.com/new-article", "https://example.com/updated-guide"]
+   submit_urls(
+       site_url="https://example.com",
+       urls=["https://example.com/new-article", "https://example.com/updated-guide"],
+       indexnow_key="37bf60d90d8a4369a4c845b42d765ee2"
    )
    ```
 
@@ -103,7 +100,7 @@ IndexNow allows instant discovery by Bing, Yandex, Seznam, and Naver without wai
 ## 5. Common Errors & Troubleshooting
 
 - **401 Unauthorized**:
-  - The `BING_WEBMASTER_API_KEY` is missing or invalid. Check that the key copied from `https://www.bing.com/webmasters/configure/apimanagement/apikey` matches exactly.
+  - Run `doctor()`: it shows whether `BING_WEBMASTER_API_KEY` / `BING_API_KEY` is configured (masked) and whether the API answered. Do not ask the user for a key that is already configured; pass it as `apikey` instead. If it is missing or invalid, ask the user to check the key copied from `https://www.bing.com/webmasters/configure/apimanagement/apikey`.
 - **Site Not Verified (`IsVerified: false`)**:
   - Open Bing Webmaster Tools console and complete site verification (via DNS TXT record, HTML file upload, or GSC import).
 - **IndexNow Key 403 Forbidden**:

@@ -75,8 +75,10 @@ agy plugin install ./bing-webmaster-mcp-server
 
 Set the environment variables in your MCP client configuration:
 
-- `BING_WEBMASTER_API_KEY`: Your Bing Webmaster Tools API key.
-- `INDEXNOW_KEY` (Optional): Your IndexNow API key for instant multi-engine indexing.
+- `BING_WEBMASTER_API_KEY` (alias `BING_API_KEY`): Your Bing Webmaster Tools API key. Every Bing API tool also accepts a per-call `apikey` argument.
+- `INDEXNOW_KEY` (alias `INDEX_NOW_KEY`, optional): Your IndexNow API key for instant multi-engine indexing. `submit_urls` also accepts a per-call `indexnow_key`, and falls back to the Bing key when only that is configured.
+
+Before asking a user for a credential, call `doctor()`: it reports which keys are configured (masked) and whether the Bing API answers.
 
 ### Claude Desktop
 
